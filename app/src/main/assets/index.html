@@ -905,22 +905,23 @@
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(bmp, offsetX, offsetY, drawW, drawH);
 
-        if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
           const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
-          window.AndroidBridge.saveBase64File('cover.jpg', dataUrl, 'image/jpeg');
+          window.AndroidBridge.saveBase64File('cover.data', dataUrl, 'application/octet-stream');
         } else {
           await new Promise((resolve, reject) => {
             canvas.toBlob(outBlob => {
-              if (!outBlob) return reject(new Error('Error generando JPG'));
+              if (!outBlob) return reject(new Error('Error generando imagen'));
               const a = document.createElement('a');
               a.href = URL.createObjectURL(outBlob);
-              a.download = 'cover.jpg';
+              a.download = 'cover.data';
               a.click();
               URL.revokeObjectURL(a.href);
               resolve();
             }, 'image/jpeg', 0.92);
           });
         }
+
       } catch (err) {
         alert('No se pudo descargar la imagen redimensionada: ' + err.message);
       } finally {
