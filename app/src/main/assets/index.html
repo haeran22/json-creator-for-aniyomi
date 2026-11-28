@@ -847,7 +847,6 @@
       setTimeout(() => btn.textContent = orig, 1400);
     }
 
- `function downloadTextFile(filename, content)`:
     function downloadTextFile(filename, content) {
       if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
         window.AndroidBridge.saveTextFile(filename, content, 'application/json');
