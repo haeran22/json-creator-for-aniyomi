@@ -13,6 +13,8 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
+        android:icon="@drawable/ic_launcher_anizen"
+        android:roundIcon="@drawable/ic_launcher_anizen"
 
         <activity
             android:name=".MainActivity"
