@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://android.com"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Fondo cuadrado redondeado oscuro estilo AniZen -->
+    <path
+        android:fillColor="#0F1117"
+        android:pathData="M24,6 H84 A18,18 0 0,1 102,24 V84 A18,18 0 0,1 84,102 H24 A18,18 0 0,1 6,84 V24 A18,18 0 0,1 24,6 Z" />
+
+    <!-- Borde acento púrpura (#7C5CFF) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#7C5CFF"
+        android:strokeWidth="3.5"
+        android:pathData="M24,7.5 H84 A16.5,16.5 0 0,1 100.5,24 V84 A16.5,16.5 0 0,1 84,100.5 H24 A16.5,16.5 0 0,1 7.5,84 V24 A16.5,16.5 0 0,1 24,7.5 Z" />
+
+    <!-- Radical izquierdo (ネ) del kanji 禅 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31,27 H36.5 V34.5 H44 V39.5 C41.5,44.5 38.5,48.5 35,52.5 V80 H29.5 V57.5 C27,59.8 24.5,61.6 22,63 L19.5,58 C26.5,53.5 32.5,47.2 37.2,39.5 H22 V34.5 H31 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M37.5,51.5 L45,58.5 L41.5,62.5 L34.5,55.5 Z" />
+
+    <!-- Parte derecha (単) del kanji 禅 -->
+    <!-- Trazos superiores -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,27 L55.5,25.5 L59.5,33.5 L54.2,35.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62,25.5 L67.5,24.5 L70.5,33 L65.2,34.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M81,25.5 L86,28 L80,35.5 L75.5,33.5 Z" />
+
+    <!-- Caja central (田) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,37.5 H83 V58.5 H50 Z M55.2,42 V46 H64 V42 Z M69,42 V46 H77.8 V42 Z M55.2,50 V54 H64 V50 Z M69,50 V54 H77.8 V50 Z" />
+
+    <!-- Barra horizontal inferior y asta vertical central -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M46.5,65.5 H87.5 V70.5 H69.2 V82 H63.8 V70.5 H46.5 Z" />
+</vector>
