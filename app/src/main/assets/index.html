@@ -296,9 +296,11 @@
     let lastDetailsPayload = null;
     let lastRawEpisodesPayload = null;
 
-    apiKeyInput.value = localStorage.getItem('tmdb_api_key') || '';
+    const DEFAULT_TMDB_KEY = '1bde811060837749f3097f353c9b3a85';
+    apiKeyInput.value = localStorage.getItem('tmdb_api_key') || DEFAULT_TMDB_KEY;
     langSelect.value = localStorage.getItem('tmdb_lang') || 'es-MX';
     titlePrefSelect.value = localStorage.getItem('anizen_title_pref') || 'romaji';
+
     epSummaryModeSelect.value = localStorage.getItem('anizen_ep_summary_mode') || 'smart65';
 
     saveKeyBtn.addEventListener('click', () => {
