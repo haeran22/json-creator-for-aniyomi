@@ -7,14 +7,16 @@
         android:name="android.permission.WRITE_EXTERNAL_STORAGE"
         android:maxSdkVersion="28" />
 
-    <application
+        <application
         android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="AniZen JSON"
         android:supportsRtl="true"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:usesCleartextTraffic="true">
-        android:icon="@drawable/ic_launcher_anizen"
-        android:roundIcon="@drawable/ic_launcher_anizen"
+
+
 
         <activity
             android:name=".MainActivity"
