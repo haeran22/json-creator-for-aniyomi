@@ -1,0 +1,938 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AniZen JSON Generator (ES + Romaji + Bangumi)</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --card: #181b24;
+      --border: #2a2f3d;
+      --text: #e6e8ee;
+      --muted: #9aa1b2;
+      --accent: #7c5cff;
+      --accent-hover: #6744f5;
+      --input: #11131a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 16px;
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    input, select, textarea {
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    input[type="text"], input[type="password"] { flex: 1; min-width: 200px; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:disabled { opacity: 0.6; cursor: wait; }
+    button.secondary { background: #252a38; color: var(--text); }
+    button.secondary:hover { background: #31384b; }
+    .hint { font-size: 0.83rem; color: var(--muted); margin-top: 8px; }
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .item-card {
+      background: var(--input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.12s, border-color 0.12s;
+      display: flex;
+      flex-direction: column;
+    }
+    .item-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .item-card img {
+      width: 100%;
+      aspect-ratio: 2/3;
+      object-fit: cover;
+      background: #1f2430;
+    }
+    .item-info { padding: 8px; font-size: 0.85rem; }
+    .item-title {
+      font-weight: 600;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .item-meta { color: var(--muted); font-size: 0.76rem; margin-top: 4px; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+    textarea {
+      width: 100%;
+      min-height: 270px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.84rem;
+      resize: vertical;
+    }
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .section-header h2 { margin: 0; font-size: 1.05rem; }
+    .hidden { display: none; }
+    .cover-preview {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 14px;
+      margin-bottom: 14px;
+      padding: 12px;
+      background: var(--input);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .cover-preview img {
+      width: 82px;
+      height: 120px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #1f2430;
+    }
+    .cover-details { flex: 1; min-width: 240px; }
+    .mini-input { padding: 7px 10px; font-size: 0.86rem; }
+    .mini-btn { padding: 7px 12px; font-size: 0.86rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>禅 AniZen JSON Generator <span class="badge">Romaji + ES + Bangumi</span></h1>
+      <div class="row">
+        <select id="titlePrefSelect" title="Formato del título en details.json">
+          <option value="romaji">Título: Romaji (AniList)</option>
+          <option value="es">Título: Español (TMDB)</option>
+          <option value="native">Título: Japonés (Nativo)</option>
+        </select>
+        <select id="langSelect" title="Idioma para sinopsis y episodios">
+          <option value="es-MX">Español (Latino)</option>
+          <option value="es-ES">Español (España)</option>
+        </select>
+      </div>
+    </header>
+
+    <div class="card">
+      <div class="row">
+        <input type="password" id="apiKeyInput" placeholder="Pega aquí tu API Key (v3) de TMDB..." />
+        <button id="saveKeyBtn" class="secondary">Guardar Key</button>
+      </div>
+      <div class="hint">
+        Tu clave se guarda únicamente en tu navegador (localStorage). Obtén una gratis en themoviedb.org → Ajustes → API.
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <select id="typeSelect">
+          <option value="tv">Serie / Anime (TV)</option>
+          <option value="movie">Película</option>
+        </select>
+        <input type="text" id="searchInput" placeholder="Buscar anime o película (ej. Sousou no Frieren, Zero no Tsukaima)..." />
+        <button id="searchBtn">Buscar</button>
+      </div>
+      <div id="resultsGrid" class="results-grid"></div>
+    </div>
+
+    <div id="editorSection" class="hidden">
+      <div class="card">
+        <div class="cover-preview">
+          <img id="selectedCover" src="" alt="Cover" />
+          <div class="cover-details">
+            <div id="selectedTitle" style="font-weight:700; font-size:1.05rem;"></div>
+            <div id="selectedSub" class="hint" style="margin-top:2px;"></div>
+            <div id="coverStatus" class="hint" style="margin-top:4px; color:#a5b4fc;"></div>
+
+            <div class="row" style="margin-top:8px;">
+              <select id="coverSourceSelect" class="mini-input">
+                <option value="bangumi">Portada: Bangumi (680x1000)</option>
+                <option value="tmdb">Portada: TMDB (680x1000)</option>
+              </select>
+              <button id="openSourceBtn" class="secondary mini-btn" title="Abrir ficha de la fuente seleccionada en una pestaña nueva">Abrir en Bangumi ↗</button>
+              <button id="downloadCoverBtn" class="mini-btn">Descargar cover.jpg (680x1000)</button>
+              <select id="seasonSelect" class="mini-input hidden"></select>
+            </div>
+
+            <div class="row" style="margin-top:8px;">
+              <input type="text" id="bgmManualQuery" class="mini-input" placeholder="Buscar portada en Bangumi (japonés o ID)..." />
+              <button id="bgmManualBtn" class="secondary mini-btn">Buscar Bangumi</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="split">
+          <div>
+            <div class="section-header">
+              <h2>details.json</h2>
+              <div class="row">
+                <button id="copyDetailsBtn" class="secondary">Copiar</button>
+                <button id="downloadDetailsBtn">Descargar</button>
+              </div>
+            </div>
+            <textarea id="detailsOutput"></textarea>
+          </div>
+
+          <div id="episodesBox">
+            <div class="section-header">
+              <h2>episodes.json</h2>
+              <div class="row">
+                <select id="epSummaryModeSelect" class="mini-input" title="Control de sinopsis por episodio">
+                  <option value="smart65">Sinopsis: Máx 65 car. (frase completa)</option>
+                  <option value="none">Sinopsis: Eliminar</option>
+                  <option value="full">Sinopsis: Completa</option>
+                </select>
+                <button id="copyEpisodesBtn" class="secondary">Copiar</button>
+                <button id="downloadEpisodesBtn">Descargar</button>
+              </div>
+            </div>
+            <textarea id="episodesOutput" placeholder="Selecciona una temporada para generar episodes.json..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const saveKeyBtn = document.getElementById('saveKeyBtn');
+    const titlePrefSelect = document.getElementById('titlePrefSelect');
+    const langSelect = document.getElementById('langSelect');
+    const typeSelect = document.getElementById('typeSelect');
+    const searchInput = document.getElementById('searchInput');
+    const searchBtn = document.getElementById('searchBtn');
+    const resultsGrid = document.getElementById('resultsGrid');
+    const editorSection = document.getElementById('editorSection');
+    const selectedCover = document.getElementById('selectedCover');
+    const selectedTitle = document.getElementById('selectedTitle');
+    const selectedSub = document.getElementById('selectedSub');
+    const coverStatus = document.getElementById('coverStatus');
+    const coverSourceSelect = document.getElementById('coverSourceSelect');
+    const openSourceBtn = document.getElementById('openSourceBtn');
+    const downloadCoverBtn = document.getElementById('downloadCoverBtn');
+    const seasonSelect = document.getElementById('seasonSelect');
+    const bgmManualQuery = document.getElementById('bgmManualQuery');
+    const bgmManualBtn = document.getElementById('bgmManualBtn');
+    const detailsOutput = document.getElementById('detailsOutput');
+    const epSummaryModeSelect = document.getElementById('epSummaryModeSelect');
+    const episodesOutput = document.getElementById('episodesOutput');
+    const episodesBox = document.getElementById('episodesBox');
+
+    let currentMediaType = 'tv';
+    let currentTmdbId = null;
+    let currentSeasonNumber = null;
+    let currentBangumiSubjectId = null;
+    let currentBangumiCoverUrl = '';
+    let currentTmdbCoverUrl = '';
+    let baseSeriesState = null;
+    let lastDetailsPayload = null;
+    let lastRawEpisodesPayload = null;
+
+    apiKeyInput.value = localStorage.getItem('tmdb_api_key') || '';
+    langSelect.value = localStorage.getItem('tmdb_lang') || 'es-MX';
+    titlePrefSelect.value = localStorage.getItem('anizen_title_pref') || 'romaji';
+    epSummaryModeSelect.value = localStorage.getItem('anizen_ep_summary_mode') || 'smart65';
+
+    saveKeyBtn.addEventListener('click', () => {
+      localStorage.setItem('tmdb_api_key', apiKeyInput.value.trim());
+      saveKeyBtn.textContent = '¡Guardada!';
+      setTimeout(() => saveKeyBtn.textContent = 'Guardar Key', 1500);
+    });
+
+    langSelect.addEventListener('change', () => {
+      localStorage.setItem('tmdb_lang', langSelect.value);
+    });
+
+    titlePrefSelect.addEventListener('change', () => {
+      localStorage.setItem('anizen_title_pref', titlePrefSelect.value);
+      if (lastDetailsPayload) renderDetailsJson();
+    });
+
+    epSummaryModeSelect.addEventListener('change', () => {
+      localStorage.setItem('anizen_ep_summary_mode', epSummaryModeSelect.value);
+      if (lastRawEpisodesPayload) renderEpisodesJson();
+    });
+
+    coverSourceSelect.addEventListener('change', () => {
+      updateCoverPreview();
+      updateOpenSourceButton();
+    });
+
+    function updateOpenSourceButton() {
+      if (coverSourceSelect.value === 'bangumi') {
+        openSourceBtn.textContent = currentBangumiSubjectId
+          ? `Abrir en Bangumi (#${currentBangumiSubjectId}) ↗`
+          : 'Buscar en Bangumi ↗';
+      } else {
+        openSourceBtn.textContent = 'Abrir en TMDB ↗';
+      }
+    }
+
+    openSourceBtn.addEventListener('click', () => {
+      if (coverSourceSelect.value === 'bangumi') {
+        if (currentBangumiSubjectId) {
+          window.open(`https://bgm.tv/subject/${currentBangumiSubjectId}`, '_blank', 'noopener');
+        } else {
+          const q = (bgmManualQuery.value || selectedTitle.textContent || '').trim();
+          const url = q
+            ? `https://bgm.tv/subject_search/${encodeURIComponent(q)}?cat=2`
+            : 'https://bgm.tv/';
+          window.open(url, '_blank', 'noopener');
+        }
+      } else if (currentTmdbId) {
+        if (currentMediaType === 'movie') {
+          window.open(`https://www.themoviedb.org/movie/${currentTmdbId}`, '_blank', 'noopener');
+        } else if (currentSeasonNumber !== null) {
+          window.open(`https://www.themoviedb.org/tv/${currentTmdbId}/season/${currentSeasonNumber}`, '_blank', 'noopener');
+        } else {
+          window.open(`https://www.themoviedb.org/tv/${currentTmdbId}`, '_blank', 'noopener');
+        }
+      }
+    });
+
+    function updateCoverPreview() {
+      const useBangumi = coverSourceSelect.value === 'bangumi';
+      const url = (useBangumi && currentBangumiCoverUrl) ? currentBangumiCoverUrl : currentTmdbCoverUrl;
+      selectedCover.src = url || '';
+    }
+
+    function formatEpisodeSummary(rawSummary, mode) {
+      const clean = (rawSummary || '').replace(/\s+/g, ' ').trim();
+      if (!clean || mode === 'none') return '';
+      if (mode === 'full') return clean;
+
+      const MAX = 65;
+      if (clean.length <= MAX) return clean;
+
+      // 1. Buscar una oración completa dentro de los primeros 65 caracteres (. ! ?)
+      const firstSlice = clean.slice(0, MAX);
+      const sentenceMatches = [...firstSlice.matchAll(/[.!?]+(?=$|\s)/g)];
+      if (sentenceMatches.length > 0) {
+        const lastEnd = sentenceMatches[sentenceMatches.length - 1];
+        const candidate = firstSlice.slice(0, lastEnd.index + lastEnd[0].length).trim();
+        if (candidate.length >= 18) return candidate;
+      }
+
+      // 2. Buscar pausa natural (punto y coma, dos puntos o coma) antes de una conjunción/cláusula
+      const clauseMatches = [...firstSlice.matchAll(/[;:](?=\s)|,(?=\s+(?:pero|aunque|mientras|cuando|donde|quien|que|y|sin embargo)\b)/gi)];
+      if (clauseMatches.length > 0) {
+        const lastPause = clauseMatches[clauseMatches.length - 1];
+        const candidate = firstSlice.slice(0, lastPause.index).trim();
+        if (candidate.length >= 22) return candidate + '.';
+      }
+
+      // 3. Si la primera oración supera los 65 caracteres sin pausa limpia, se omite para no cortarla a medias
+      return '';
+    }
+
+    function renderEpisodesJson() {
+      if (!lastRawEpisodesPayload) return;
+      const mode = epSummaryModeSelect.value;
+      const list = lastRawEpisodesPayload.map(ep => {
+        const entry = {
+          episode_number: ep.episode_number,
+          name: ep.name,
+          season: ep.season
+        };
+        if (ep.date_upload) entry.date_upload = ep.date_upload;
+        const formattedSummary = formatEpisodeSummary(ep.rawSummary, mode);
+        if (formattedSummary) entry.summary = formattedSummary;
+        return entry;
+      });
+      episodesOutput.value = JSON.stringify(list, null, 2);
+    }
+
+    function mapStatusToAniZen(tmdbStatus, isMovie) {
+      if (isMovie) return 2;
+      switch ((tmdbStatus || '').toLowerCase()) {
+        case 'returning series':
+        case 'in production':
+        case 'planned':
+          return 1;
+        case 'ended':
+          return 2;
+        case 'canceled':
+          return 6;
+        default:
+          return 0;
+      }
+    }
+
+    async function tmdbFetch(endpoint, params = {}) {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        alert('Primero ingresa y guarda tu API Key de TMDB.');
+        throw new Error('Missing API Key');
+      }
+      const url = new URL('https://api.themoviedb.org/3' + endpoint);
+      url.searchParams.set('api_key', key);
+      url.searchParams.set('language', langSelect.value);
+      for (const [k, v] of Object.entries(params)) {
+        url.searchParams.set(k, v);
+      }
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Error TMDB HTTP ' + res.status);
+      return res.json();
+    }
+
+    async function fetchAniListData(queries) {
+      const query = `
+        query ($search: String) {
+          Media(search: $search, type: ANIME) {
+            title {
+              romaji
+              native
+              english
+            }
+            studios(isMain: true) {
+              nodes {
+                name
+              }
+            }
+            relations {
+              edges {
+                relationType
+                node {
+                  type
+                  format
+                  seasonYear
+                  title {
+                    romaji
+                    native
+                    english
+                  }
+                }
+              }
+            }
+          }
+        }
+      `;
+      for (const q of queries) {
+        if (!q) continue;
+        try {
+          const res = await fetch('https://graphql.anilist.co', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ query, variables: { search: q } })
+          });
+          if (!res.ok) continue;
+          const json = await res.json();
+          const media = json?.data?.Media;
+          if (media) return media;
+        } catch (_) {}
+      }
+      return null;
+    }
+
+    async function resolveSeasonAniListMedia(baseAniMedia, seasonNumber, seasonName) {
+      if (!baseAniMedia || Number(seasonNumber) <= 1) return baseAniMedia;
+
+      let current = baseAniMedia;
+      for (let step = 2; step <= Number(seasonNumber); step++) {
+        const sequelEdge = (current?.relations?.edges || []).find(
+          e => e.relationType === 'SEQUEL' && e.node?.type === 'ANIME' && (e.node?.format === 'TV' || e.node?.format === 'ONA')
+        );
+        if (!sequelEdge?.node?.title?.romaji) break;
+        const nextMedia = await fetchAniListData([sequelEdge.node.title.romaji]);
+        if (!nextMedia) break;
+        current = nextMedia;
+      }
+
+      if (current !== baseAniMedia) return current;
+
+      const baseRomaji = baseAniMedia.title?.romaji || '';
+      const baseNative = baseAniMedia.title?.native || '';
+      return await fetchAniListData([
+        `${baseRomaji} ${seasonNumber}`,
+        `${baseRomaji} Season ${seasonNumber}`,
+        `${baseNative} ${seasonNumber}`,
+        seasonName
+      ]) || baseAniMedia;
+    }
+
+    async function searchBangumiCover(japaneseOrIdQueries) {
+      coverStatus.textContent = 'Buscando portada en Bangumi...';
+      currentBangumiSubjectId = null;
+      updateOpenSourceButton();
+
+      const seen = new Set();
+      for (const raw of japaneseOrIdQueries) {
+        const q = (raw || '').trim();
+        if (!q || seen.has(q)) continue;
+        seen.add(q);
+        try {
+          if (/^\d+$/.test(q)) {
+            const res = await fetch(`https://api.bgm.tv/v0/subjects/${q}`);
+            if (res.ok) {
+              const subj = await res.json();
+              const img = subj?.images?.large || subj?.images?.common;
+              if (img) {
+                currentBangumiCoverUrl = img;
+                currentBangumiSubjectId = subj.id;
+                coverStatus.textContent = `Bangumi: ${subj.name_cn || subj.name} (ID ${subj.id})`;
+                updateCoverPreview();
+                updateOpenSourceButton();
+                return;
+              }
+            }
+          } else {
+            const res = await fetch('https://api.bgm.tv/v0/search/subjects?limit=6', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                keyword: q,
+                filter: { type: [2] }
+              })
+            });
+            if (res.ok) {
+              const json = await res.json();
+              const hit = (json?.data || []).find(item => item?.images?.large || item?.images?.common);
+              if (hit) {
+                currentBangumiCoverUrl = hit.images.large || hit.images.common;
+                currentBangumiSubjectId = hit.id;
+                coverStatus.textContent = `Bangumi: ${hit.name} (ID ${hit.id})`;
+                updateCoverPreview();
+                updateOpenSourceButton();
+                return;
+              }
+            }
+          }
+        } catch (_) {}
+      }
+      currentBangumiCoverUrl = '';
+      currentBangumiSubjectId = null;
+      coverStatus.textContent = 'No se encontró portada en Bangumi (usando TMDB como respaldo).';
+      if (currentTmdbCoverUrl) coverSourceSelect.value = 'tmdb';
+      updateCoverPreview();
+      updateOpenSourceButton();
+    }
+
+    bgmManualBtn.addEventListener('click', () => {
+      const q = bgmManualQuery.value.trim();
+      if (!q) return;
+      coverSourceSelect.value = 'bangumi';
+      searchBangumiCover([q]);
+    });
+
+    function renderDetailsJson() {
+      if (!lastDetailsPayload) return;
+      const { titles, studios, description, genre, status } = lastDetailsPayload;
+      const pref = titlePrefSelect.value;
+      const chosenTitle = pref === 'romaji'
+        ? (titles.romaji || titles.es || titles.native)
+        : pref === 'native'
+          ? (titles.native || titles.romaji || titles.es)
+          : (titles.es || titles.romaji || titles.native);
+
+      const obj = {
+        title: chosenTitle || '',
+        author: studios || '',
+        artist: studios || '',
+        description: description || '',
+        genre: genre || [],
+        status
+      };
+      detailsOutput.value = JSON.stringify(obj, null, 2);
+      selectedTitle.textContent = chosenTitle || '';
+    }
+
+    async function searchMedia() {
+      const q = searchInput.value.trim();
+      if (!q) return;
+      const type = typeSelect.value;
+      resultsGrid.innerHTML = '<div class="hint">Buscando...</div>';
+      try {
+        const data = await tmdbFetch(`/search/${type}`, { query: q, include_adult: 'false' });
+        resultsGrid.innerHTML = '';
+        if (!data.results || data.results.length === 0) {
+          resultsGrid.innerHTML = '<div class="hint">Sin resultados en español.</div>';
+          return;
+        }
+        data.results.slice(0, 12).forEach(item => {
+          const title = type === 'tv' ? item.name : item.title;
+          const orig = type === 'tv' ? item.original_name : item.original_title;
+          const date = (type === 'tv' ? item.first_air_date : item.release_date) || '';
+          const year = date ? date.slice(0, 4) : '—';
+          const poster = item.poster_path ? `https://image.tmdb.org/t/p/w342${item.poster_path}` : '';
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <img src="${poster}" alt="" loading="lazy" />
+            <div class="item-info">
+              <div class="item-title">${title}</div>
+              <div class="item-meta">${orig && orig !== title ? orig + ' · ' : ''}${year}</div>
+            </div>
+          `;
+          card.addEventListener('click', () => loadDetails(type, item.id));
+          resultsGrid.appendChild(card);
+        });
+      } catch (err) {
+        resultsGrid.innerHTML = `<div class="hint">Error: ${err.message}</div>`;
+      }
+    }
+
+    async function loadDetails(type, id) {
+      try {
+        currentMediaType = type;
+        currentTmdbId = id;
+        currentSeasonNumber = null;
+
+        const data = await tmdbFetch(`/${type}/${id}`);
+        const isMovie = type === 'movie';
+        const esTitle = isMovie ? data.title : data.name;
+        const origTitle = isMovie ? data.original_title : data.original_name;
+
+        const aniMedia = await fetchAniListData([origTitle, esTitle, searchInput.value.trim()]);
+        const romajiTitle = aniMedia?.title?.romaji || origTitle || esTitle;
+        const nativeTitle = aniMedia?.title?.native || origTitle || '';
+        const aniStudio = aniMedia?.studios?.nodes?.[0]?.name || '';
+
+        const tmdbStudios = isMovie
+          ? (data.production_companies || []).map(c => c.name).join(', ')
+          : (data.production_companies || data.networks || []).map(c => c.name).join(', ');
+        const studios = aniStudio || tmdbStudios;
+        const genres = (data.genres || []).map(g => g.name);
+
+        let overview = data.overview || '';
+        if (!overview && langSelect.value !== 'es-ES') {
+          const fallback = await tmdbFetch(`/${type}/${id}`, { language: 'es-ES' });
+          overview = fallback.overview || '';
+        }
+
+        const seriesTmdbPoster = data.poster_path ? `https://image.tmdb.org/t/p/original${data.poster_path}` : '';
+        const baseStatus = mapStatusToAniZen(data.status, isMovie);
+
+        baseSeriesState = {
+          esTitle,
+          origTitle,
+          romajiTitle,
+          nativeTitle,
+          studios,
+          genres,
+          overview,
+          status: baseStatus,
+          seriesTmdbPoster,
+          aniMedia,
+          seasons: data.seasons || []
+        };
+
+        lastDetailsPayload = {
+          titles: {
+            romaji: romajiTitle,
+            es: esTitle,
+            native: nativeTitle
+          },
+          studios,
+          description: overview,
+          genre: genres,
+          status: baseStatus
+        };
+
+        renderDetailsJson();
+        selectedSub.textContent = `ES: ${esTitle} · JP: ${nativeTitle || '—'} · ${genres.join(', ')}`;
+
+        currentTmdbCoverUrl = seriesTmdbPoster;
+        coverSourceSelect.value = 'bangumi';
+        bgmManualQuery.value = nativeTitle || origTitle || '';
+        editorSection.classList.remove('hidden');
+        updateOpenSourceButton();
+
+        if (!isMovie && Array.isArray(data.seasons)) {
+          episodesBox.classList.remove('hidden');
+          seasonSelect.classList.remove('hidden');
+          seasonSelect.innerHTML = '';
+          const validSeasons = data.seasons.filter(s => s.episode_count > 0);
+          validSeasons.forEach(s => {
+            const opt = document.createElement('option');
+            opt.value = s.season_number;
+            opt.textContent = `${s.name} (${s.episode_count} eps)`;
+            seasonSelect.appendChild(opt);
+          });
+          const defaultSeason = validSeasons.find(s => s.season_number === 1) || validSeasons[0];
+          if (defaultSeason) {
+            seasonSelect.value = defaultSeason.season_number;
+            await handleSeasonChange(id, defaultSeason.season_number);
+          } else {
+            lastRawEpisodesPayload = null;
+            searchBangumiCover([nativeTitle, origTitle, romajiTitle]);
+          }
+        } else {
+          lastRawEpisodesPayload = null;
+          seasonSelect.classList.add('hidden');
+          episodesBox.classList.add('hidden');
+          episodesOutput.value = '';
+          searchBangumiCover([nativeTitle, origTitle, romajiTitle]);
+        }
+      } catch (err) {
+        alert('Error cargando detalles: ' + err.message);
+      }
+    }
+
+    async function handleSeasonChange(tvId, seasonNumber) {
+      episodesOutput.value = 'Cargando temporada y episodios...';
+      const sNum = Number(seasonNumber);
+      currentSeasonNumber = sNum;
+      updateOpenSourceButton();
+
+      const seasonMeta = (baseSeriesState?.seasons || []).find(s => Number(s.season_number) === sNum);
+
+      try {
+        const seasonData = await tmdbFetch(`/tv/${tvId}/season/${sNum}`);
+        let fallbackEpisodes = [];
+        let seasonOverview = seasonData.overview || '';
+
+        if (langSelect.value !== 'es-ES' && (!seasonOverview || (seasonData.episodes || []).some(e => !e.overview))) {
+          const esData = await tmdbFetch(`/tv/${tvId}/season/${sNum}`, { language: 'es-ES' });
+          fallbackEpisodes = esData.episodes || [];
+          if (!seasonOverview) seasonOverview = esData.overview || '';
+        }
+
+        if (seasonData.poster_path) {
+          currentTmdbCoverUrl = `https://image.tmdb.org/t/p/original${seasonData.poster_path}`;
+        } else if (baseSeriesState?.seriesTmdbPoster) {
+          currentTmdbCoverUrl = baseSeriesState.seriesTmdbPoster;
+        }
+
+        const seasonAni = await resolveSeasonAniListMedia(
+          baseSeriesState?.aniMedia,
+          sNum,
+          seasonData.name || seasonMeta?.name || ''
+        );
+
+        const seasonRomaji = seasonAni?.title?.romaji
+          || (sNum > 1 ? `${baseSeriesState.romajiTitle} Season ${sNum}` : baseSeriesState.romajiTitle);
+        const seasonNative = seasonAni?.title?.native
+          || (sNum > 1 ? `${baseSeriesState.nativeTitle} 第${sNum}期` : baseSeriesState.nativeTitle);
+        const seasonEs = sNum > 1 && seasonData.name && !/^temporada\s*\d+$/i.test(seasonData.name.trim())
+          ? `${baseSeriesState.esTitle}: ${seasonData.name}`
+          : (sNum > 1 ? `${baseSeriesState.esTitle} - Temporada ${sNum}` : baseSeriesState.esTitle);
+        const seasonStudio = seasonAni?.studios?.nodes?.[0]?.name || baseSeriesState.studios;
+
+        const maxSeasonNum = Math.max(
+          ...baseSeriesState.seasons.filter(s => s.season_number > 0).map(s => Number(s.season_number)),
+          sNum
+        );
+        const seasonStatus = (sNum > 0 && sNum < maxSeasonNum) ? 2 : baseSeriesState.status;
+
+        lastDetailsPayload = {
+          titles: {
+            romaji: seasonRomaji,
+            es: seasonEs,
+            native: seasonNative
+          },
+          studios: seasonStudio,
+          description: seasonOverview || baseSeriesState.overview,
+          genre: baseSeriesState.genres,
+          status: seasonStatus
+        };
+
+        renderDetailsJson();
+        selectedSub.textContent = `ES: ${seasonEs} · JP: ${seasonNative || '—'} · ${baseSeriesState.genres.join(', ')}`;
+
+        coverSourceSelect.value = 'bangumi';
+        bgmManualQuery.value = seasonNative || seasonRomaji || '';
+        const bgmQueries = sNum <= 1
+          ? [seasonNative, baseSeriesState.origTitle, seasonRomaji]
+          : [
+              seasonNative,
+              `${baseSeriesState.nativeTitle} 第${sNum}期`,
+              `${baseSeriesState.nativeTitle} ${sNum}`,
+              seasonRomaji,
+              `${baseSeriesState.romajiTitle} ${sNum}`,
+              `${baseSeriesState.romajiTitle} Season ${sNum}`
+            ];
+        searchBangumiCover(bgmQueries);
+
+        lastRawEpisodesPayload = (seasonData.episodes || []).map((ep, idx) => {
+          const fb = fallbackEpisodes[idx] || {};
+          const epTitle = ep.name || fb.name || `Episodio ${ep.episode_number}`;
+          const epSummary = ep.overview || fb.overview || '';
+          const airDate = ep.air_date ? `${ep.air_date}T00:00:00` : undefined;
+          return {
+            episode_number: ep.episode_number,
+            name: `Episodio ${ep.episode_number} - ${epTitle}`,
+            season: sNum,
+            date_upload: airDate,
+            rawSummary: epSummary
+          };
+        });
+
+        renderEpisodesJson();
+      } catch (err) {
+        episodesOutput.value = '// Error cargando episodios: ' + err.message;
+      }
+    }
+
+    seasonSelect.addEventListener('change', () => {
+      if (currentTmdbId !== null) handleSeasonChange(currentTmdbId, seasonSelect.value);
+    });
+
+    searchBtn.addEventListener('click', searchMedia);
+    searchInput.addEventListener('keydown', e => { if (e.key === 'Enter') searchMedia(); });
+
+    function copyText(textarea, btn) {
+      navigator.clipboard.writeText(textarea.value);
+      const orig = btn.textContent;
+      btn.textContent = '¡Copiado!';
+      setTimeout(() => btn.textContent = orig, 1400);
+    }
+
+ `function downloadTextFile(filename, content)`:
+    function downloadTextFile(filename, content) {
+      if (window.AndroidBridge && typeof window.AndroidBridge.saveTextFile === 'function') {
+        window.AndroidBridge.saveTextFile(filename, content, 'application/json');
+        return;
+      }
+      const blob = new Blob([content], { type: 'application/json;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById('copyDetailsBtn').addEventListener('click', function() { copyText(detailsOutput, this); });
+    document.getElementById('downloadDetailsBtn').addEventListener('click', () => downloadTextFile('details.json', detailsOutput.value));
+    document.getElementById('copyEpisodesBtn').addEventListener('click', function() { copyText(episodesOutput, this); });
+    document.getElementById('downloadEpisodesBtn').addEventListener('click', () => downloadTextFile('episodes.json', episodesOutput.value));
+
+    async function fetchImageBlobWithCorsBypass(imageUrl) {
+      try {
+        const directRes = await fetch(imageUrl, { mode: 'cors' });
+        if (directRes.ok) return await directRes.blob();
+      } catch (_) {}
+
+      const cleanUrl = imageUrl.replace(/^https?:\/\//, '');
+      const proxyUrl = `https://wsrv.nl/?url=${encodeURIComponent(cleanUrl)}&output=jpg&q=95`;
+      const proxyRes = await fetch(proxyUrl, { mode: 'cors' });
+      if (!proxyRes.ok) throw new Error('No se pudo obtener la imagen vía proxy');
+      return await proxyRes.blob();
+    }
+
+    async function downloadResizedCover(imageUrl) {
+      if (!imageUrl) return;
+      const TARGET_W = 680;
+      const TARGET_H = 1000;
+      const origLabel = downloadCoverBtn.textContent;
+      downloadCoverBtn.disabled = true;
+      downloadCoverBtn.textContent = 'Procesando 680x1000...';
+
+      try {
+        const blob = await fetchImageBlobWithCorsBypass(imageUrl);
+        const bmp = await createImageBitmap(blob);
+
+        const canvas = document.createElement('canvas');
+        canvas.width = TARGET_W;
+        canvas.height = TARGET_H;
+        const ctx = canvas.getContext('2d');
+
+        const scale = Math.max(TARGET_W / bmp.width, TARGET_H / bmp.height);
+        const drawW = bmp.width * scale;
+        const drawH = bmp.height * scale;
+        const offsetX = (TARGET_W - drawW) / 2;
+        const offsetY = (TARGET_H - drawH) / 2;
+
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bmp, offsetX, offsetY, drawW, drawH);
+
+        if (window.AndroidBridge && typeof window.AndroidBridge.saveBase64File === 'function') {
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+          window.AndroidBridge.saveBase64File('cover.jpg', dataUrl, 'image/jpeg');
+        } else {
+          await new Promise((resolve, reject) => {
+            canvas.toBlob(outBlob => {
+              if (!outBlob) return reject(new Error('Error generando JPG'));
+              const a = document.createElement('a');
+              a.href = URL.createObjectURL(outBlob);
+              a.download = 'cover.jpg';
+              a.click();
+              URL.revokeObjectURL(a.href);
+              resolve();
+            }, 'image/jpeg', 0.92);
+          });
+        }
+      } catch (err) {
+        alert('No se pudo descargar la imagen redimensionada: ' + err.message);
+      } finally {
+        downloadCoverBtn.disabled = false;
+        downloadCoverBtn.textContent = origLabel;
+      }
+    }
+
+    downloadCoverBtn.addEventListener('click', () => {
+      const useBangumi = coverSourceSelect.value === 'bangumi';
+      const url = (useBangumi && currentBangumiCoverUrl) ? currentBangumiCoverUrl : currentTmdbCoverUrl;
+      downloadResizedCover(url);
+    });
+  </script>
+</body>
+</html>
