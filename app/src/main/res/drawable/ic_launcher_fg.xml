@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://android.com"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Radical izquierdo (ネ) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,30 H39 V37 H46 V41.5 C43.5,46 40.8,49.8 37.5,53.5 V78 H32.5 V58 C30.2,60.1 28,61.8 25.8,63 L23.5,58.5 C29.8,54.3 35.3,48.5 39.6,41.5 H25.8 V37 H34 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39.8,52.5 L46.5,58.8 L43.2,62.5 L37,56 Z" />
+    <!-- Trazos superiores derecha -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.2,30 L56.2,28.6 L59.8,36 L55,37.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M62.2,28.6 L67.2,27.8 L70,35.5 L65.2,36.6 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M79.5,28.6 L84,31 L78.5,37.8 L74.5,36 Z" />
+    <!-- Caja central (田) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.2,39.5 H81.2 V58.5 H51.2 Z M56,43.5 V47.2 H64 V43.5 Z M68.5,43.5 V47.2 H76.5 V43.5 Z M56,50.8 V54.5 H64 V50.8 Z M68.5,50.8 V54.5 H76.5 V50.8 Z" />
+    <!-- Base horizontal y vertical -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,65 H85 V69.5 H68.5 V80 H63.8 V69.5 H48 Z" />
+</vector>
